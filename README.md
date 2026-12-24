@@ -1,5 +1,8 @@
 # E-Commerce Unit Economics & Profitability Command Center
 
+[![Daily Unit Economics Pipeline](https://github.com/agnishwarmandal/ecommerce-unit-economics-bi/actions/workflows/daily_pipeline.yml/badge.svg)](https://github.com/agnishwarmandal/ecommerce-unit-economics-bi/actions/workflows/daily_pipeline.yml)
+[![Streamlit App](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://ecommerce-unit-economics-bi.streamlit.app)
+
 An end-to-end Business Intelligence, Data Engineering, and Statistical Experimentation platform for a D2C customized **Print-on-Demand (POD)** apparel brand. Instead of vanity top-line GMV, this system measures **true SKU contribution margin** after printing surcharges, free-shipping subsidies, payment processing fees, and **unrecovered COGS on returned custom garments**.
 
 ---
@@ -141,7 +144,7 @@ The workflow triggers automatically daily at **06:00 UTC** and supports manual `
 
 ### 4. Interactive Streamlit Dashboard (`app.py`)
 
-**Live App (Streamlit Community Cloud):** `TBD — Deploy from GitHub main branch (app.py)` *(add `DATABASE_URL` in Streamlit Cloud → Settings → Secrets for live Neon PostgreSQL mode; automatically falls back to `data/processed/` Parquet files offline).*
+**Live App (Streamlit Community Cloud):** https://ecommerce-unit-economics-bi.streamlit.app *(connected to live Neon PostgreSQL via Streamlit Secrets; automatically falls back to `data/processed/` Parquet files offline).*
 
 Launch locally:
 

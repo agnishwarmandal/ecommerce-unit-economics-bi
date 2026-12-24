@@ -54,7 +54,7 @@ st.set_page_config(
 st.markdown(
     """
     <style>
-    .block-container { padding-top: 1.4rem; padding-bottom: 2rem; }
+    .block-container { padding-top: 3.5rem !important; padding-bottom: 2rem; }
     html, body, .stApp {
         background-color: #FFFFFF !important;
         color: #0F172A !important;
@@ -71,21 +71,23 @@ st.markdown(
         background-color: #F8FAFC !important;
         border: 1px solid #CBD5E1 !important;
         border-radius: 10px;
-        padding: 0.75rem 1rem;
+        padding: 0.7rem 0.85rem;
     }
     div[data-testid="stMetricLabel"],
     div[data-testid="stMetricLabel"] p,
     div[data-testid="stMetricLabel"] span,
     div[data-testid="stMetricLabel"] div {
-        font-size: 0.84rem !important;
+        font-size: 0.78rem !important;
         font-weight: 700 !important;
         color: #1E293B !important;
         opacity: 1 !important;
+        overflow: visible !important;
+        text-overflow: unset !important;
     }
     div[data-testid="stMetricValue"],
     div[data-testid="stMetricValue"] div,
     div[data-testid="stMetricValue"] span {
-        font-size: 1.45rem !important;
+        font-size: 1.32rem !important;
         font-weight: 700 !important;
         color: #0F172A !important;
         opacity: 1 !important;
@@ -475,10 +477,10 @@ def main() -> None:
     with tab1:
         k1, k2, k3, k4, k5 = st.columns(5)
         k1.metric("Gross Revenue", _fmt_usd(gross_rev))
-        k2.metric("Net Revenue", _fmt_usd(net_rev), f"-{_fmt_usd(discounts + return_loss, 0)} leakage", delta_color="inverse")
+        k2.metric("Net Revenue", _fmt_usd(net_rev), f"-${(discounts + return_loss) / 1000.0:,.1f}K vs Gross", delta_color="inverse")
         k3.metric("Contribution Margin", _fmt_usd(cm_total))
-        k4.metric("Contribution Margin %", f"{cm_pct:.2%}" if np.isfinite(cm_pct) else "N/A")
-        k5.metric("Unit Return Rate", f"{ret_rate_pct:.1f}%", f"{int(ret_units):,} returned units", delta_color="off")
+        k4.metric("Margin % (CM%)", f"{cm_pct:.2%}" if np.isfinite(cm_pct) else "N/A")
+        k5.metric("Unit Return Rate", f"{ret_rate_pct:.1f}%", f"{int(ret_units):,} returns", delta_color="off")
 
         wf_fig = go.Figure(
             go.Waterfall(
