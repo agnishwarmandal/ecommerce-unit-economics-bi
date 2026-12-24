@@ -50,40 +50,135 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-# Subtle executive styling polish
+# Subtle executive styling polish (explicit high-contrast colors on light surfaces)
 st.markdown(
     """
     <style>
     .block-container { padding-top: 1.4rem; padding-bottom: 2rem; }
+    html, body, .stApp {
+        background-color: #FFFFFF !important;
+        color: #0F172A !important;
+    }
+    section[data-testid="stSidebar"] {
+        background-color: #F8FAFC !important;
+        border-right: 1px solid #CBD5E1;
+    }
+    section[data-testid="stSidebar"] * {
+        color: #0F172A !important;
+    }
+    /* High-contrast KPI metric cards (prevents light-grey-on-white in any browser theme) */
     div[data-testid="stMetric"] {
-        background-color: #F8FAFC;
-        border: 1px solid #E2E8F0;
+        background-color: #F8FAFC !important;
+        border: 1px solid #CBD5E1 !important;
         border-radius: 10px;
         padding: 0.75rem 1rem;
     }
+    div[data-testid="stMetricLabel"],
     div[data-testid="stMetricLabel"] p,
-    div[data-testid="stMetricLabel"] {
-        font-size: 0.82rem;
-        font-weight: 600;
-        color: #475569 !important;
+    div[data-testid="stMetricLabel"] span,
+    div[data-testid="stMetricLabel"] div {
+        font-size: 0.84rem !important;
+        font-weight: 700 !important;
+        color: #1E293B !important;
+        opacity: 1 !important;
     }
-    div[data-testid="stMetricValue"] {
-        font-size: 1.45rem;
+    div[data-testid="stMetricValue"],
+    div[data-testid="stMetricValue"] div,
+    div[data-testid="stMetricValue"] span {
+        font-size: 1.45rem !important;
+        font-weight: 700 !important;
+        color: #0F172A !important;
+        opacity: 1 !important;
+    }
+    div[data-testid="stMetricDelta"],
+    div[data-testid="stMetricDelta"] div,
+    div[data-testid="stMetricDelta"] span {
+        font-weight: 600 !important;
+        color: #334155;
+        opacity: 1 !important;
+    }
+    /* Darken captions, muted hints, and tab labels for WCAG AA+ readability */
+    div[data-testid="stCaptionContainer"],
+    div[data-testid="stCaptionContainer"] p,
+    div[data-testid="stCaptionContainer"] li,
+    div[data-testid="stCaptionContainer"] span,
+    div[data-testid="stCaptionContainer"] code {
+        color: #334155 !important;
+        opacity: 1 !important;
+    }
+    button[data-baseweb="tab"] {
+        color: #334155 !important;
+        font-weight: 600 !important;
+    }
+    button[data-baseweb="tab"][aria-selected="true"] {
+        color: #0F172A !important;
+        font-weight: 700 !important;
+    }
+    /* Make inline inputs/selectboxes crisp dark text on white */
+    div[data-baseweb="select"] > div,
+    input[type="text"] {
+        background-color: #FFFFFF !important;
+        color: #0F172A !important;
+        border-color: #94A3B8 !important;
+    }
+    div[data-baseweb="select"] span,
+    div[data-baseweb="select"] div {
         color: #0F172A !important;
     }
     .source-badge {
         padding: 0.45rem 0.75rem;
         border-radius: 8px;
         font-size: 0.82rem;
-        font-weight: 600;
+        font-weight: 700;
         margin-bottom: 0.75rem;
     }
-    .badge-live { background: #DCFCE7; color: #166534; border: 1px solid #86EFAC; }
-    .badge-local { background: #FEF3C7; color: #92400E; border: 1px solid #FCD34D; }
+    .badge-live { background: #DCFCE7; color: #14532D !important; border: 1px solid #86EFAC; }
+    .badge-local { background: #FEF3C7; color: #78350F !important; border: 1px solid #FCD34D; }
+    /* Ensure code block background, text & syntax-highlighted comments stay crisp */
+    div[data-testid="stCode"] pre,
+    pre {
+        background-color: #F1F5F9 !important;
+        border: 1px solid #CBD5E1 !important;
+        border-radius: 8px !important;
+    }
+    pre code,
+    pre code span,
+    code,
+    code span,
+    .token.comment,
+    .hljs-comment {
+        color: #1E293B !important;
+        opacity: 1 !important;
+    }
     </style>
     """,
     unsafe_allow_html=True,
 )
+
+
+def _apply_high_contrast(fig: go.Figure) -> go.Figure:
+    """Enforce crisp dark typography across all Plotly chart elements on white."""
+    fig.update_layout(
+        template="plotly_white",
+        paper_bgcolor="#FFFFFF",
+        plot_bgcolor="#FFFFFF",
+        font={"color": "#0F172A", "size": 12},
+        title_font={"color": "#0F172A", "size": 15},
+        legend={"font": {"color": "#0F172A"}},
+        xaxis={
+            "title_font": {"color": "#1E293B"},
+            "tickfont": {"color": "#1E293B"},
+            "gridcolor": "#E2E8F0",
+            "linecolor": "#94A3B8",
+        },
+        yaxis={
+            "title_font": {"color": "#1E293B"},
+            "tickfont": {"color": "#1E293B"},
+            "gridcolor": "#E2E8F0",
+            "linecolor": "#94A3B8",
+        },
+    )
+    return fig
 
 
 def _get_database_url() -> str | None:
@@ -420,10 +515,10 @@ def main() -> None:
         wf_fig.update_layout(
             title="Contribution Margin P&L Waterfall (USD)",
             yaxis_title="USD",
-            template="plotly_white",
             height=420,
             margin={"t": 55, "b": 40, "l": 50, "r": 25},
         )
+        _apply_high_contrast(wf_fig)
         st.plotly_chart(wf_fig, use_container_width=True)
 
         # Daily CM + 30-day rolling trend
@@ -458,11 +553,11 @@ def main() -> None:
             title="Daily Contribution Margin & 30-Day Rolling Average (Q4 Peak Highlighted)",
             yaxis_title="Contribution Margin ($)",
             xaxis_title="Order Date",
-            template="plotly_white",
             height=340,
             legend={"orientation": "h", "yanchor": "bottom", "y": 1.02, "x": 0},
             margin={"t": 60, "b": 40, "l": 50, "r": 25},
         )
+        _apply_high_contrast(tr_fig)
         st.plotly_chart(tr_fig, use_container_width=True)
 
     # ===== TAB 2: SKU MARGIN LEAKAGE =====
@@ -509,9 +604,10 @@ def main() -> None:
             height=450,
             template="plotly_white",
         )
-        sc_fig.add_hline(y=0, line_dash="dash", line_color=COLOR_LOSS, annotation_text="Breakeven (0%)", annotation_position="bottom right")
-        sc_fig.add_hline(y=15, line_dash="dot", line_color=COLOR_HEALTHY, annotation_text="Healthy Target (15%)", annotation_position="top right")
+        sc_fig.add_hline(y=0, line_dash="dash", line_color=COLOR_LOSS, annotation_text="Breakeven (0%)", annotation_position="bottom right", annotation_font_color="#991B1B")
+        sc_fig.add_hline(y=15, line_dash="dot", line_color=COLOR_HEALTHY, annotation_text="Healthy Target (15%)", annotation_position="top right", annotation_font_color="#166534")
         sc_fig.update_layout(margin={"t": 55, "b": 40, "l": 50, "r": 25})
+        _apply_high_contrast(sc_fig)
         st.plotly_chart(sc_fig, use_container_width=True)
 
         st.markdown("#### SKU Drill-Down Table")
@@ -620,13 +716,14 @@ def main() -> None:
                 y="Contribution Margin ($)",
                 color="Scenario",
                 barmode="group",
-                color_discrete_map={"Baseline": "#94A3B8", "Simulated": COLOR_BLUE},
+                color_discrete_map={"Baseline": "#475569", "Simulated": COLOR_BLUE},
                 title=f"Baseline vs. Simulated Contribution Margin by Category ({sim_scope})",
                 template="plotly_white",
                 height=390,
             )
             sim_fig.add_hline(y=0, line_color="#0F172A", line_width=1.0)
             sim_fig.update_layout(margin={"t": 55, "b": 40, "l": 50, "r": 25})
+            _apply_high_contrast(sim_fig)
             st.plotly_chart(sim_fig, use_container_width=True)
 
             st.info(
@@ -660,6 +757,7 @@ def main() -> None:
                 height=350,
             )
             ch_fig.update_layout(xaxis_title="Acquisition Channel", yaxis_title="USD / Customer", margin={"t": 20, "b": 30})
+            _apply_high_contrast(ch_fig)
             st.plotly_chart(ch_fig, use_container_width=True)
 
             st.dataframe(
@@ -692,6 +790,7 @@ def main() -> None:
                 height=350,
             )
             sup_fig.update_layout(coloraxis_showscale=False, yaxis={"categoryorder": "total ascending"}, margin={"t": 20, "b": 30})
+            _apply_high_contrast(sup_fig)
             st.plotly_chart(sup_fig, use_container_width=True)
 
             st.dataframe(
