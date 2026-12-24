@@ -25,6 +25,7 @@ data/processed/*
 
 # Power BI Temporary & Local Files
 *.pbix
+!powerbi/*.pbix
 *.pbit
 *.pbix.lock
 *.pbi.cache

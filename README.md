@@ -2,6 +2,9 @@
 
 [![Daily Unit Economics Pipeline](https://github.com/agnishwarmandal/ecommerce-unit-economics-bi/actions/workflows/daily_pipeline.yml/badge.svg)](https://github.com/agnishwarmandal/ecommerce-unit-economics-bi/actions/workflows/daily_pipeline.yml)
 [![Streamlit App](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://ecommerce-unit-economics-bi.streamlit.app)
+[![Notion Data Dictionary](https://img.shields.io/badge/Notion-Data_Dictionary-000000?logo=notion&logoColor=white)](https://ahead-glade-a56.notion.site/E-Commerce-Unit-Economics-Data-Dictionary-9fb1f37205a7833d8fd78161efc1dbf6)
+
+**Live Links:** [Interactive Streamlit App](https://ecommerce-unit-economics-bi.streamlit.app) · [Published Notion Data Dictionary](https://ahead-glade-a56.notion.site/E-Commerce-Unit-Economics-Data-Dictionary-9fb1f37205a7833d8fd78161efc1dbf6) · [Power BI Workbook (`ecommerce_margin_command_center.pbix`)](powerbi/ecommerce_margin_command_center.pbix)
 
 An end-to-end Business Intelligence, Data Engineering, and Statistical Experimentation platform for a D2C customized **Print-on-Demand (POD)** apparel brand. Instead of vanity top-line GMV, this system measures **true SKU contribution margin** after printing surcharges, free-shipping subsidies, payment processing fees, and **unrecovered COGS on returned custom garments**.
 
@@ -57,9 +60,13 @@ flowchart LR
 
 ---
 
-## Slack Block Kit Alert Preview
+## Anomaly Detection & Live Slack Alerts
 
-The anomaly detector emits structured Slack Block Kit JSON with severity badges, 30-day baseline vs. actual margin %, z-scores, dollar impact, and inferred root-cause driver. View the latest dry-run payload here: [`docs/assets/sample_slack_alert.json`](docs/assets/sample_slack_alert.json).
+The 30-day rolling `2σ` detector (`src/anomaly_detector.py`) monitors daily SKU contribution margin % against a strictly shifted (`shift(1)`) rolling baseline and flags statistically significant drops (plus catastrophic 100%-returned zero-revenue loss days).
+
+![Live Slack Block Kit Margin Anomaly Alert](docs/assets/slack_alert_live.png)
+
+*Live Block Kit alert delivered from Neon PostgreSQL to Slack (`HTTP 200`). Sample JSON payload: [`docs/assets/sample_slack_alert.json`](docs/assets/sample_slack_alert.json).*
 
 ---
 
@@ -77,6 +84,7 @@ The anomaly detector emits structured Slack Block Kit JSON with severity badges,
 | [`sql/kpi_views.sql`](sql/kpi_views.sql) | 4 analytical SQL views (CTEs, window frames, `NULLIF` guards, zero fan-out) |
 | [`tests/test_etl.py`](tests/test_etl.py) | 5 focused in-memory pytest unit tests (margin math, classification, anomaly, DQ, SRM) |
 | [`.github/workflows/daily_pipeline.yml`](.github/workflows/daily_pipeline.yml) | Daily 06:00 UTC GitHub Actions pipeline (`pytest -> generate -> ETL -> anomaly alert`) |
+| [`powerbi/ecommerce_margin_command_center.pbix`](powerbi/ecommerce_margin_command_center.pbix) | Completed 4-page Power BI Desktop workbook (connected to Neon Star Schema, What-If & RLS) |
 | [`powerbi/dax_measures.dax`](powerbi/dax_measures.dax) | Copy-paste Power BI DAX, Power Query (M), What-If Simulator, conditional formatting & RLS |
 | [`docs/data_dictionary.md`](docs/data_dictionary.md) | Notion-ready metric glossary, table grain catalog & refresh cadence |
 | [`docs/PROJECT_SPEC.md`](docs/PROJECT_SPEC.md) | Original project specification archived out of the repository root |
@@ -160,14 +168,25 @@ Includes 4 executive tabs matching the Power BI specification:
 
 ---
 
-## Power BI Desktop Assembly & Screenshot Checklist
+## Power BI Executive Dashboard
 
-Because `.pbix` authoring requires the Power BI Desktop GUI, use [`powerbi/dax_measures.dax`](powerbi/dax_measures.dax) and capture these 4 executive pages into `docs/assets/`:
+Download the complete interactive workbook: [`powerbi/ecommerce_margin_command_center.pbix`](powerbi/ecommerce_margin_command_center.pbix) (DAX & RLS source library in [`powerbi/dax_measures.dax`](powerbi/dax_measures.dax)).
 
-- [ ] **Page 1 — Executive P&L & Margin Waterfall:** KPI cards (`Net Revenue`, `Contribution Margin`, `CM %`, `Return Rate %`), waterfall bridge (`Gross → Discounts → Return Loss → COGS → Fulfillment → Fees → CM`), 30-day rolling margin trend line.
-- [ ] **Page 2 — SKU Profitability Quadrant:** Scatter plot (`Units Sold` vs. `CM %`) colored by `[Margin Status Color]` (`#DC2626` / `#D97706` / `#16A34A`) exposing high-volume loss-making SKUs + top-bleeders matrix.
-- [ ] **Page 3 — Marketing Efficiency & Supplier SLA:** Channel `LTV:CAC Ratio` vs. `CAC Payback (Months)` bars + Supplier `SLA Breach Rate %` & `Avg Shipping Subsidy per Line` table.
-- [ ] **Page 4 — What-If Simulator & RLS Verification:** Sliders (`Price Change %`, `Return Rate Delta (pp)`, `COGS Change %`) driving `[Simulated Contribution Margin]` and `[Simulated CM Delta vs Baseline]`, plus a screenshot using **Modeling → View As → Hoodies Manager** proving RLS filtering.
+### Page 1 — Executive P&L & Margin Waterfall
+![Power BI Page 1 — Executive P&L & Margin Waterfall](docs/assets/pbi_page1_pnl.png)
+*Headline P&L KPIs, true contribution margin bridge (Gross → Discounts → Return Loss → Unrecovered POD COGS → Fulfillment → Fees → CM), and 30-day rolling margin trend.*
+
+### Page 2 — SKU Margin Leakage Quadrant
+![Power BI Page 2 — SKU Margin Leakage](docs/assets/pbi_page2_leakage.png)
+*Sales volume vs. contribution margin % scatter plot colored by `[Margin Status Color]` exposing the 16 loss-making SKUs alongside the SKU drill-down table.*
+
+### Page 3 — Channels & Supplier SLA Compliance
+![Power BI Page 3 — Channels and Supplier SLA](docs/assets/pbi_page3_channels_sla.png)
+*Channel CAC vs. CM-based LTV, payback efficiency, and supplier SLA breach rate & shipping subsidy breakdown.*
+
+### Page 4 — What-If Simulator & Category Manager RLS
+![Power BI Page 4 — What-If Simulator and RLS](docs/assets/pbi_page4_whatif_rls.png)
+*Live Price %, Return-Rate pp, and COGS % What-If parameter stress-testing with Category Manager Row-Level Security (`dim_sku[category]`) verification.*
 
 ---
 
