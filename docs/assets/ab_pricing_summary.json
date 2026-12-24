@@ -1,0 +1,42 @@
+{
+  "n_total": 80000,
+  "srm": {
+    "n_control": 40257,
+    "n_variant": 39743,
+    "control_share": 0.5032125,
+    "variant_share": 0.4967875,
+    "chi2_stat": 3.30245,
+    "p_value": 0.06917663401103533,
+    "alpha": 0.01,
+    "srm_detected": false
+  },
+  "cvr_test": {
+    "cvr_control": 0.034230071788757234,
+    "cvr_variant": 0.032584354477518056,
+    "abs_diff": -0.0016457173112391782,
+    "rel_diff_pct": -4.807811451273992,
+    "z_stat": -1.2950489915307914,
+    "p_value": 0.19530332951220253
+  },
+  "cm_control_mean": -0.2563668430335097,
+  "cm_variant_mean": -0.12714138338826964,
+  "cm_control_ci95_half": 0.04124630434393054,
+  "cm_variant_ci95_half": 0.043132742197272325,
+  "cm_diff_mean": 0.12922545964524007,
+  "cm_control_converted_avg": -7.489521044992743,
+  "cm_variant_converted_avg": -3.9019150579150574,
+  "welch_t_stat": 4.244006429382667,
+  "welch_p_value": 2.1981165196043766e-05,
+  "mannwhitney_u_stat": 802598069.0,
+  "mannwhitney_p_value": 0.009662761153736031,
+  "bootstrap_iterations": 10000,
+  "bootstrap_ci_low": 0.07000899141257742,
+  "bootstrap_ci_high": 0.1904480695651854,
+  "decision": "SHIP",
+  "decision_rationale": "Positive contribution margin lift confirmed by Welch, Mann-Whitney U, and 95% bootstrap CI > $0.",
+  "annualized_visitors": 973333.3333333333,
+  "annual_profit_impact_est": 125779.44738803366,
+  "annual_profit_impact_ci_low": 68142.08497490869,
+  "annual_profit_impact_ci_high": 185369.45437678043,
+  "loss_making_sku_count": 16
+}

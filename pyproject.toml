@@ -1,0 +1,10 @@
+[project]
+name = "ecommerce-unit-economics-command-center"
+version = "1.0.0"
+description = "End-to-end D2C Print-on-Demand unit economics, anomaly detection, A/B repricing validation, and BI kit."
+requires-python = ">=3.11,<3.13"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-v --tb=short"

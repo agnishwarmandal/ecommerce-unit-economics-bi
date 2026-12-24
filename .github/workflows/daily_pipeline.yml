@@ -1,0 +1,88 @@
+name: Daily Unit Economics Pipeline
+
+on:
+  schedule:
+    # Runs daily at 06:00 UTC
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Run ETL/anomaly detection without posting live Slack alerts"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daily-unit-economics-pipeline
+  cancel-in-progress: false
+
+jobs:
+  run-pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: requirements.txt
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run unit test suite (gate before ETL)
+        run: pytest tests/test_etl.py -v
+
+      - name: Regenerate deterministic source CSVs (seed=42)
+        run: python src/generate_data.py
+
+      - name: Run ETL pipeline (PostgreSQL if DATABASE_URL set, else offline fallback)
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          IS_SCHEDULED: ${{ github.event_name == 'schedule' }}
+          DRY_RUN_INPUT: ${{ inputs.dry_run }}
+        run: |
+          if [ -n "$DATABASE_URL" ]; then
+            echo "DATABASE_URL detected: running live PostgreSQL ETL + KPI view refresh..."
+            python src/etl_pipeline.py
+          elif [ "$IS_SCHEDULED" = "true" ] && [ "$DRY_RUN_INPUT" != "true" ]; then
+            echo "::error::DATABASE_URL secret is required for scheduled live runs."
+            exit 1
+          else
+            echo "No DATABASE_URL configured: running --local-only fallback."
+            python src/etl_pipeline.py --local-only
+          fi
+
+      - name: Run 2-sigma rolling margin anomaly detector
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          DRY_RUN_INPUT: ${{ inputs.dry_run }}
+        run: |
+          ARGS=""
+          if [ -z "$DATABASE_URL" ]; then
+            ARGS="$ARGS --local"
+          fi
+          if [ -z "$SLACK_WEBHOOK_URL" ] || [ "$DRY_RUN_INPUT" = "true" ]; then
+            echo "Using --dry-run mode (no Slack webhook secret or dry_run requested)."
+            ARGS="$ARGS --dry-run"
+          fi
+          python src/anomaly_detector.py $ARGS
+
+      - name: Upload dry-run Slack alert preview (when generated)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: slack-alert-preview
+          path: docs/assets/sample_slack_alert.json
+          if-no-files-found: ignore

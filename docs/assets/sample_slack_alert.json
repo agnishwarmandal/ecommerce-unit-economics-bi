@@ -1,0 +1,95 @@
+{
+  "text": "Margin Anomaly Alert (2025-12-31): 7 SKU(s) flagged (5 CRITICAL), est. impact -$473.19.",
+  "blocks": [
+    {
+      "type": "header",
+      "text": {
+        "type": "plain_text",
+        "text": "POD Margin Anomaly Alert \u2014 2025-12-31",
+        "emoji": true
+      }
+    },
+    {
+      "type": "section",
+      "fields": [
+        {
+          "type": "mrkdwn",
+          "text": "*Flagged SKUs:*\n7 (5 CRITICAL)"
+        },
+        {
+          "type": "mrkdwn",
+          "text": "*Threshold:*\n`z < -2.0\u03c3` vs. 30d Rolling"
+        },
+        {
+          "type": "mrkdwn",
+          "text": "*Est. Margin Impact:*\n`-$473.19`"
+        },
+        {
+          "type": "mrkdwn",
+          "text": "*Evaluation Date:*\n`2025-12-31`"
+        }
+      ]
+    },
+    {
+      "type": "divider"
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": ":red_circle: CRITICAL | *SKU-026 \u2014 Paper Plane Graphic Tee* (Graphic Tees)\n\u2022 Daily CM%: *N/A (100% Returned)* vs. 30d Baseline *-41.0%* (`ZERO_REV_LOSS`)\n\u2022 Daily CM $: `-$35.08` | Est. Delta vs Baseline: `-$35.08`\n\u2022 Return Rate: `100.0%` | Likely Driver: *Return Rate Spike*"
+      }
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": ":red_circle: CRITICAL | *SKU-001 \u2014 Minimalist Wave Hoodie* (Hoodies)\n\u2022 Daily CM%: *-37.6%* vs. 30d Baseline *62.5%* (`-8.09\u03c3`)\n\u2022 Daily CM $: `-$54.98` | Est. Delta vs Baseline: `-$146.39`\n\u2022 Return Rate: `60.0%` | Likely Driver: *Return Rate Spike*"
+      }
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": ":red_circle: CRITICAL | *SKU-016 \u2014 Synthwave Palm Graphic Tee* (Graphic Tees)\n\u2022 Daily CM%: *-80.7%* vs. 30d Baseline *58.2%* (`-7.86\u03c3`)\n\u2022 Daily CM $: `-$60.71` | Est. Delta vs Baseline: `-$104.52`\n\u2022 Return Rate: `60.0%` | Likely Driver: *Return Rate Spike*"
+      }
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": ":red_circle: CRITICAL | *SKU-028 \u2014 Cactus Field Graphic Tee* (Graphic Tees)\n\u2022 Daily CM%: *-6.3%* vs. 30d Baseline *54.0%* (`-7.57\u03c3`)\n\u2022 Daily CM $: `-$2.22` | Est. Delta vs Baseline: `-$21.41`\n\u2022 Return Rate: `50.0%` | Likely Driver: *Return Rate Spike*"
+      }
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": ":red_circle: CRITICAL | *SKU-046 \u2014 Varsity Classic Sweatshirt* (Sweatshirts)\n\u2022 Daily CM%: *-60.8%* vs. 30d Baseline *59.3%* (`-7.51\u03c3`)\n\u2022 Daily CM $: `-$73.21` | Est. Delta vs Baseline: `-$144.63`\n\u2022 Return Rate: `66.7%` | Likely Driver: *Return Rate Spike*"
+      }
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": ":large_orange_circle: WARNING | *SKU-024 \u2014 Analog Film Graphic Tee* (Graphic Tees)\n\u2022 Daily CM%: *41.2%* vs. 30d Baseline *55.4%* (`-2.08\u03c3`)\n\u2022 Daily CM $: `$13.56` | Est. Delta vs Baseline: `-$4.68`\n\u2022 Return Rate: `0.0%` | Likely Driver: *Shipping Cost Surge*"
+      }
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": ":large_orange_circle: WARNING | *SKU-031 \u2014 Farmers Market Tote Bag* (Tote Bags)\n\u2022 Daily CM%: *-16.8%* vs. 30d Baseline *41.7%* (`-2.02\u03c3`)\n\u2022 Daily CM $: `-$4.75` | Est. Delta vs Baseline: `-$16.50`\n\u2022 Return Rate: `50.0%` | Likely Driver: *Return Rate Spike*"
+      }
+    },
+    {
+      "type": "context",
+      "elements": [
+        {
+          "type": "mrkdwn",
+          "text": "Automated via *E-Commerce Unit Economics Command Center* | Source: `fact_orders` + `dim_sku`"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,349 @@
+// =============================================================================
+// E-Commerce Unit Economics & Profitability Command Center
+// Power BI Desktop DAX Measures, Power Query (M), What-If Simulator & RLS Kit
+// =============================================================================
+//
+// SETUP CHECKLIST (Star Schema Model View)
+// 1. Connect via Get Data -> PostgreSQL database:
+//    Server:   <ep-your-host.region.aws.neon.tech>
+//    Database: neondb
+//    Mode:     Import (recommended for fast DAX; SSL enabled automatically)
+// 2. Load the 6 Star Schema tables (plus optionally the 4 vw_* SQL views for QA):
+//    dim_date, dim_supplier, dim_sku, dim_customer, fact_orders, fact_ad_spend
+// 3. Relationships (all Many-to-One, Single cross-filter direction):
+//    fact_orders[order_date]     -> dim_date[full_date]
+//    fact_orders[sku_id]         -> dim_sku[sku_id]
+//    fact_orders[customer_id]    -> dim_customer[customer_id]
+//    fact_orders[supplier_id]    -> dim_supplier[supplier_id]
+//    fact_ad_spend[spend_date]   -> dim_date[full_date]
+//    dim_customer[signup_date]   -> dim_date[full_date] (INACTIVE relationship)
+//    (Keep dim_sku[supplier_id] -> dim_supplier[supplier_id] INACTIVE to avoid ambiguity.)
+// 4. Mark `dim_date` as Date Table using `dim_date[full_date]`.
+// 5. Sort `dim_date[month_name]` by `dim_date[month]`.
+// 6. Create a blank display table (`_Measures`) to organize all measures cleanly.
+//
+// SAMPLE POWER QUERY (M) SNIPPET — Neon PostgreSQL with SSL Enforcement
+// -----------------------------------------------------------------------------
+// let
+//     Source = PostgreSQL.Database(
+//         "ep-your-endpoint.region.aws.neon.tech",
+//         "neondb",
+//         [Query = "SELECT * FROM fact_orders"]
+//     ),
+//     TypedDate = Table.TransformColumnTypes(Source, {{"order_date", type date}})
+// in
+//     TypedDate
+// =============================================================================
+
+
+// =============================================================================
+// 1. CORE P&L & UNIT ECONOMICS (Enforces docs/PROJECT_SPEC.md Section 5)
+// =============================================================================
+
+Gross Revenue =
+SUMX ( fact_orders, fact_orders[quantity] * fact_orders[list_price] )
+
+Total Discounts =
+SUM ( fact_orders[discount_amount] )
+
+Order Revenue After Discount =
+[Gross Revenue] - [Total Discounts]
+
+Return Loss =
+CALCULATE (
+    SUM ( fact_orders[order_revenue_after_discount] ),
+    fact_orders[is_returned] = TRUE ()
+)
+
+Net Revenue =
+CALCULATE (
+    SUM ( fact_orders[order_revenue_after_discount] ),
+    fact_orders[is_returned] = FALSE ()
+)
+
+// Custom POD garments cannot be resold upon return -> COGS always incurred!
+Total COGS =
+SUMX (
+    fact_orders,
+    fact_orders[quantity]
+        * ( fact_orders[base_cogs] + fact_orders[print_cost] + fact_orders[packaging_cost] )
+)
+
+Net Fulfillment Cost =
+SUMX (
+    fact_orders,
+    ( fact_orders[actual_shipping_cost] - fact_orders[shipping_charged] )
+        + IF ( fact_orders[is_returned] = TRUE (), fact_orders[return_shipping_cost], 0 )
+)
+
+// Payment processors retain fees on pre-return discounted revenue!
+Platform Fees =
+SUMX (
+    fact_orders,
+    fact_orders[order_revenue_after_discount] * fact_orders[platform_fee_pct]
+)
+
+Contribution Margin =
+[Net Revenue] - [Total COGS] - [Net Fulfillment Cost] - [Platform Fees]
+
+Contribution Margin % =
+DIVIDE ( [Contribution Margin], [Net Revenue], BLANK () )
+
+Units Sold =
+SUM ( fact_orders[quantity] )
+
+Returned Units =
+CALCULATE (
+    SUM ( fact_orders[quantity] ),
+    fact_orders[is_returned] = TRUE ()
+)
+
+Return Rate % =
+DIVIDE ( [Returned Units], [Units Sold], BLANK () )
+
+Order Count =
+DISTINCTCOUNT ( fact_orders[order_id] )
+
+Order Line Count =
+COUNTROWS ( fact_orders )
+
+AOV (Net) =
+DIVIDE ( [Net Revenue], [Order Count], BLANK () )
+
+Margin Status =
+VAR _MarginPct = [Contribution Margin %]
+VAR _CM = [Contribution Margin]
+RETURN
+    SWITCH (
+        TRUE (),
+        ISBLANK ( _MarginPct ) && _CM < 0, "Loss-Making",
+        ISBLANK ( _MarginPct ), "Low Margin (<15%)",
+        _MarginPct < 0, "Loss-Making",
+        _MarginPct < 0.15, "Low Margin (<15%)",
+        "Healthy"
+    )
+
+// POD-adapted GMROI: Print-on-Demand holds near-zero warehouse inventory,
+// so COGS proxy measures gross-dollar return per $1 invested in fulfillment/blank cost.
+GMROI (POD COGS Proxy) =
+DIVIDE ( [Contribution Margin], [Total COGS], BLANK () )
+
+
+// =============================================================================
+// 2. MARKETING EFFICIENCY (CAC vs. CM-BASED LTV & PAYBACK)
+// =============================================================================
+
+Total Ad Spend =
+SUM ( fact_ad_spend[ad_spend] )
+
+// Uses TREATAS so filtering by dim_customer[acquisition_channel] safely slices
+// fact_ad_spend without creating an ambiguous many-to-many join.
+Channel Ad Spend =
+CALCULATE (
+    SUM ( fact_ad_spend[ad_spend] ),
+    TREATAS (
+        VALUES ( dim_customer[acquisition_channel] ),
+        fact_ad_spend[acquisition_channel]
+    )
+)
+
+New Customers =
+DISTINCTCOUNT ( dim_customer[customer_id] )
+
+CAC =
+DIVIDE ( [Channel Ad Spend], [New Customers], BLANK () )
+
+Orders per Customer =
+DIVIDE ( [Order Count], [New Customers], BLANK () )
+
+Customer LTV (Contribution Margin) =
+DIVIDE ( [Contribution Margin], [New Customers], BLANK () )
+
+Customer LTV (Net Revenue) =
+DIVIDE ( [Net Revenue], [New Customers], BLANK () )
+
+LTV to CAC Ratio =
+DIVIDE ( [Customer LTV (Contribution Margin)], [CAC], BLANK () )
+
+Avg Customer Tenure (Months) =
+VAR _MaxOrderDate =
+    CALCULATE ( MAX ( fact_orders[order_date] ), REMOVEFILTERS ( dim_date ) )
+RETURN
+    AVERAGEX (
+        dim_customer,
+        MAX ( 1, DIVIDE ( DATEDIFF ( dim_customer[signup_date], _MaxOrderDate, DAY ), 30.4375 ) )
+    )
+
+Avg Monthly CM per Customer =
+DIVIDE ( [Customer LTV (Contribution Margin)], [Avg Customer Tenure (Months)], BLANK () )
+
+CAC Payback (Months) =
+VAR _MonthlyCM = [Avg Monthly CM per Customer]
+RETURN
+    IF ( _MonthlyCM > 0, DIVIDE ( [CAC], _MonthlyCM, BLANK () ), BLANK () )
+
+
+// =============================================================================
+// 3. TIME INTELLIGENCE (Requires dim_date marked as Date Table)
+// =============================================================================
+
+Prior Month Net Revenue =
+CALCULATE ( [Net Revenue], DATEADD ( dim_date[full_date], -1, MONTH ) )
+
+MoM Net Revenue Growth % =
+DIVIDE ( [Net Revenue] - [Prior Month Net Revenue], [Prior Month Net Revenue], BLANK () )
+
+Prior Month CM % =
+CALCULATE ( [Contribution Margin %], DATEADD ( dim_date[full_date], -1, MONTH ) )
+
+MoM Margin % Delta (pp) =
+( [Contribution Margin %] - [Prior Month CM %] ) * 100
+
+// Exact 30-day calendar rolling window anchored to current row's max date
+30D Rolling Contribution Margin =
+CALCULATE (
+    AVERAGEX ( VALUES ( dim_date[full_date] ), [Contribution Margin] ),
+    DATESINPERIOD ( dim_date[full_date], MAX ( dim_date[full_date] ), -30, DAY )
+)
+
+30D Rolling Margin % =
+VAR _RollCM =
+    CALCULATE (
+        [Contribution Margin],
+        DATESINPERIOD ( dim_date[full_date], MAX ( dim_date[full_date] ), -30, DAY )
+    )
+VAR _RollNetRev =
+    CALCULATE (
+        [Net Revenue],
+        DATESINPERIOD ( dim_date[full_date], MAX ( dim_date[full_date] ), -30, DAY )
+    )
+RETURN
+    DIVIDE ( _RollCM, _RollNetRev, BLANK () )
+
+
+// =============================================================================
+// 4. WHAT-IF DECISION SIMULATOR (Price, Return Rate & COGS Stress-Testing)
+// =============================================================================
+// Create these 3 calculated tables via Modeling -> New Parameter -> Numeric Range:
+//   WhatIf_PriceChange   = GENERATESERIES ( -0.20, 0.30, 0.01 )   // default 0.00
+//   WhatIf_ReturnDeltaPP = GENERATESERIES ( -0.10, 0.10, 0.01 )   // default 0.00
+//   WhatIf_COGSChange    = GENERATESERIES ( -0.15, 0.20, 0.01 )   // default 0.00
+
+Price Change % =
+SELECTEDVALUE ( WhatIf_PriceChange[Price Change %], 0 )
+
+Return Rate Delta (pp) =
+SELECTEDVALUE ( WhatIf_ReturnDeltaPP[Return Rate Delta (pp)], 0 )
+
+COGS Change % =
+SELECTEDVALUE ( WhatIf_COGSChange[COGS Change %], 0 )
+
+Simulated Return Rate % =
+MIN ( 1, MAX ( 0, [Return Rate %] + [Return Rate Delta (pp)] ) )
+
+Simulated Net Revenue =
+VAR _RevAfterDisc = [Order Revenue After Discount] * ( 1 + [Price Change %] )
+RETURN
+    _RevAfterDisc * ( 1 - [Simulated Return Rate %] )
+
+Simulated Total COGS =
+[Total COGS] * ( 1 + [COGS Change %] )
+
+Simulated Platform Fees =
+[Platform Fees] * ( 1 + [Price Change %] )
+
+Simulated Return Shipping Cost =
+VAR _HistAvgRetShip =
+    DIVIDE (
+        CALCULATE ( SUM ( fact_orders[return_shipping_cost] ), fact_orders[is_returned] = TRUE () ),
+        [Returned Units],
+        7.50
+    )
+RETURN
+    [Units Sold] * [Simulated Return Rate %] * _HistAvgRetShip
+
+Simulated Forward Fulfillment =
+SUMX ( fact_orders, fact_orders[actual_shipping_cost] - fact_orders[shipping_charged] )
+
+Simulated Contribution Margin =
+[Simulated Net Revenue]
+    - [Simulated Total COGS]
+    - [Simulated Forward Fulfillment]
+    - [Simulated Return Shipping Cost]
+    - [Simulated Platform Fees]
+
+Simulated Contribution Margin % =
+DIVIDE ( [Simulated Contribution Margin], [Simulated Net Revenue], BLANK () )
+
+Simulated CM Delta vs Baseline =
+[Simulated Contribution Margin] - [Contribution Margin]
+
+
+// =============================================================================
+// 5. CONDITIONAL FORMATTING (HEX Colors for Tables, KPI Cards & Bar Charts)
+// =============================================================================
+
+Margin Status Color =
+SWITCH (
+    [Margin Status],
+    "Loss-Making", "#DC2626",        // Red-600
+    "Low Margin (<15%)", "#D97706",  // Amber-600
+    "Healthy", "#16A34A",            // Green-600
+    "#64748B"                        // Slate-500 fallback
+)
+
+CM Dollar Color =
+IF ( [Contribution Margin] < 0, "#DC2626", "#16A34A" )
+
+Simulated Delta Color =
+IF ( [Simulated CM Delta vs Baseline] >= 0, "#16A34A", "#DC2626" )
+
+
+// =============================================================================
+// 6. SUPPLIER SLA & COMPLIANCE MEASURES
+// =============================================================================
+
+Avg Fulfillment Days =
+AVERAGE ( fact_orders[actual_fulfillment_days] )
+
+SLA Breach Rate % =
+VAR _Breaches =
+    COUNTROWS (
+        FILTER (
+            fact_orders,
+            fact_orders[actual_fulfillment_days] > RELATED ( dim_supplier[sla_target_days] )
+        )
+    )
+RETURN
+    DIVIDE ( _Breaches, [Order Line Count], BLANK () )
+
+Avg Shipping Subsidy per Line =
+AVERAGEX ( fact_orders, fact_orders[actual_shipping_cost] - fact_orders[shipping_charged] )
+
+
+// =============================================================================
+// 7. ROW-LEVEL SECURITY (RLS) — Category Manager Filters
+// =============================================================================
+// Modeling -> Manage Roles -> create roles on table `dim_sku`:
+//
+// Option A — Static Category Manager Roles (simple portfolio demo):
+//   Role: "Hoodies Manager"      -> Filter on dim_sku: [category] = "Hoodies"
+//   Role: "Graphic Tees Manager" -> Filter on dim_sku: [category] = "Graphic Tees"
+//   Role: "Tote Bags Manager"    -> Filter on dim_sku: [category] = "Tote Bags"
+//   Role: "Sweatshirts Manager"  -> Filter on dim_sku: [category] = "Sweatshirts"
+//
+// Option B — Dynamic RLS (production enterprise pattern):
+//   Create table `sec_category_manager (user_email, allowed_category)`
+//   Filter on `dim_sku`:
+//   [category] IN
+//       SELECTCOLUMNS (
+//           FILTER (
+//               sec_category_manager,
+//               LOWER ( sec_category_manager[user_email] ) = LOWER ( USERPRINCIPALNAME () )
+//           ),
+//           "cat", sec_category_manager[allowed_category]
+//       )
+//
+// Verification: Power BI Desktop -> Modeling -> View As -> select role -> confirm
+// SKU table, P&L waterfall, and KPI cards filter exclusively to allowed category.
+// =============================================================================
